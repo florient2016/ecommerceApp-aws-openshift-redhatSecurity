@@ -1,0 +1,73 @@
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: nimba-build
+spec:
+  description: >-
+    Builds one microservice, pushes it to ECR (Tekton Chains then signs it and
+    attaches a SLSA provenance), checks it with ACS, and deploys it to dev
+    through Git. Promotion to uat and prod never rebuilds: it copies the digest.
+  params:
+    - name: GIT_URL
+      description: HTTPS URL of your fork of this repository.
+    - name: GIT_REVISION
+      default: main
+    - name: SERVICE
+      description: frontend, catalog, cart, orders or payment.
+    - name: ECR_REGISTRY
+      description: <account>.dkr.ecr.<region>.amazonaws.com
+    - name: ACS_CHECK
+      default: "true"
+      description: '"false" until ACS is installed (module 5).'
+  workspaces:
+    - name: source
+    - name: ecr
+  tasks:
+    - name: clone
+      taskRef:
+        resolver: cluster
+        params:
+          - { name: kind, value: task }
+          - { name: name, value: git-clone }
+          - { name: namespace, value: openshift-pipelines }
+      params:
+        - { name: URL, value: $(params.GIT_URL) }
+        - { name: REVISION, value: $(params.GIT_REVISION) }
+      workspaces:
+        - { name: output, workspace: source }
+    - name: build
+      runAfter: [clone]
+      taskRef:
+        resolver: cluster
+        params:
+          - { name: kind, value: task }
+          - { name: name, value: buildah }
+          - { name: namespace, value: openshift-pipelines }
+      params:
+        # The tag is the commit: immutable in ECR, and traceable to the source.
+        - { name: IMAGE, value: "$(params.ECR_REGISTRY)/nimba/$(params.SERVICE):$(tasks.clone.results.COMMIT)" }
+        - { name: CONTEXT, value: "app/$(params.SERVICE)" }
+        - { name: DOCKERFILE, value: "app/$(params.SERVICE)/Containerfile" }
+      workspaces:
+        - { name: source, workspace: source }
+        - { name: dockerconfig, workspace: ecr }
+    - name: acs-check
+      runAfter: [build]
+      when:
+        - { input: $(params.ACS_CHECK), operator: in, values: ["true"] }
+      taskRef:
+        name: acs-image-check
+      params:
+        - name: IMAGE
+          value: "$(params.ECR_REGISTRY)/nimba/$(params.SERVICE)@$(tasks.build.results.IMAGE_DIGEST)"
+      workspaces:
+        - { name: reports, workspace: source }
+    - name: deploy-dev
+      runAfter: [acs-check]
+      taskRef:
+        name: update-gitops
+      params:
+        - { name: GIT_URL, value: $(params.GIT_URL) }
+        - { name: GIT_BRANCH, value: $(params.GIT_REVISION) }
+        - { name: SERVICE, value: $(params.SERVICE) }
+        - { name: IMAGE_DIGEST, value: $(tasks.build.results.IMAGE_DIGEST) }

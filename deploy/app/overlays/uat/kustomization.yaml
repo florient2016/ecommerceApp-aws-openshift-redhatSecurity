@@ -1,0 +1,63 @@
+# Environment uat. The only things that change between environments:
+#   - the namespace and the ENVIRONMENT value (Secrets Manager keys, IAM roles, queue);
+#   - the image digests: the pipeline writes dev, scripts/45-promote.sh copies
+#     dev -> uat -> prod. An image is never rebuilt for another environment.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: nimba-uat
+resources:
+  - ../../base
+
+configMapGenerator:
+  - name: nimba-env
+    literals:
+      - ENVIRONMENT=uat
+      - AWS_REGION=us-east-1
+      - QUEUE_URL=https://sqs.us-east-1.amazonaws.com/000000000000/nimba-uat-orders
+
+# Puts the environment name into the Secrets Manager keys ("nimba/ENV/...") and
+# into the IAM role ARNs ("...:role/nimba-ENV-orders").
+replacements:
+  - source:
+      kind: ConfigMap
+      name: nimba-env
+      fieldPath: data.ENVIRONMENT
+    targets:
+      - select:
+          kind: ExternalSecret
+          labelSelector: nimba.io/secret-source=aws-secrets-manager
+        fieldPaths:
+          - spec.dataFrom.0.extract.key
+        options:
+          delimiter: /
+          index: 1
+      - select:
+          kind: ServiceAccount
+        reject:
+          - name: ecr-token
+          - name: frontend
+          - name: catalog
+          - name: cart
+        fieldPaths:
+          - metadata.annotations.[eks.amazonaws.com/role-arn]
+        options:
+          delimiter: "-"
+          index: 1
+
+# Image digests: managed by the pipeline (dev) and by scripts/45-promote.sh.
+images:
+  - name: frontend
+    newName: 000000000000.dkr.ecr.us-east-1.amazonaws.com/nimba/frontend
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  - name: catalog
+    newName: 000000000000.dkr.ecr.us-east-1.amazonaws.com/nimba/catalog
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  - name: cart
+    newName: 000000000000.dkr.ecr.us-east-1.amazonaws.com/nimba/cart
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  - name: orders
+    newName: 000000000000.dkr.ecr.us-east-1.amazonaws.com/nimba/orders
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  - name: payment
+    newName: 000000000000.dkr.ecr.us-east-1.amazonaws.com/nimba/payment
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000

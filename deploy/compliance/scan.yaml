@@ -1,0 +1,40 @@
+# Compliance Operator on ROSA HCP: the control plane is run by Red Hat outside
+# your account, so only the NODE profiles apply (worker nodes). The platform
+# profiles (API server, etcd...) are Red Hat's side of the shared responsibility.
+#
+#   ocp4-cis-node      CIS Red Hat OpenShift benchmark, node part
+#   ocp4-pci-dss-node  PCI-DSS controls applicable to the nodes (we take card payments)
+apiVersion: compliance.openshift.io/v1alpha1
+kind: ScanSetting
+metadata:
+  name: nimba-weekly
+  namespace: openshift-compliance
+roles:
+  - worker
+# Sunday 03:00 UTC, and on demand with scripts/80-compliance.sh.
+schedule: "0 3 * * 0"
+rawResultStorage:
+  size: 1Gi
+  rotation: 3
+# Never let a scan change the nodes by itself. On HCP remediations are
+# MachineConfigs, which cannot be applied to a hosted node pool anyway: they are
+# reviewed and, when relevant, turned into machine pool settings (see the article).
+autoApplyRemediations: false
+autoUpdateRemediations: false
+---
+apiVersion: compliance.openshift.io/v1alpha1
+kind: ScanSettingBinding
+metadata:
+  name: nimba-node-compliance
+  namespace: openshift-compliance
+profiles:
+  - apiGroup: compliance.openshift.io/v1alpha1
+    kind: Profile
+    name: ocp4-cis-node
+  - apiGroup: compliance.openshift.io/v1alpha1
+    kind: Profile
+    name: ocp4-pci-dss-node
+settingsRef:
+  apiGroup: compliance.openshift.io/v1alpha1
+  kind: ScanSetting
+  name: nimba-weekly

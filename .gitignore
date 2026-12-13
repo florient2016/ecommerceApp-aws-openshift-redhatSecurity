@@ -1,0 +1,9 @@
+# Local outputs of the scripts: cluster description, Terraform outputs and
+# variables, rendered manifests, reports. Never committed.
+.generated/
+config/common.env
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.bak
+__pycache__/

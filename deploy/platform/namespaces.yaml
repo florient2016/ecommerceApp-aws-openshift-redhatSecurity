@@ -1,0 +1,48 @@
+# The application namespaces. The labels are used by:
+#   nimba.io/env                          Kyverno policies (which rules apply where)
+#   argocd.argoproj.io/managed-by         OpenShift GitOps may deploy here
+#   pod-security.kubernetes.io/*          Kubernetes Pod Security Admission, on top of the SCCs
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nimba-dev
+  labels:
+    nimba.io/env: dev
+    argocd.argoproj.io/managed-by: openshift-gitops
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+    security.openshift.io/scc.podSecurityLabelSync: "false"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nimba-uat
+  labels:
+    nimba.io/env: uat
+    argocd.argoproj.io/managed-by: openshift-gitops
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+    security.openshift.io/scc.podSecurityLabelSync: "false"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nimba-prod
+  labels:
+    nimba.io/env: prod
+    argocd.argoproj.io/managed-by: openshift-gitops
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+    security.openshift.io/scc.podSecurityLabelSync: "false"
+---
+# Builds run here. Not labelled nimba.io/env: the admission rules of the
+# application namespaces do not apply to build pods (buildah needs its own SCC).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nimba-cicd
+  labels:
+    nimba.io/role: cicd

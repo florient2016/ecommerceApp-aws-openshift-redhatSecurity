@@ -1,0 +1,11 @@
+{
+  "spec": {
+    "chain": {
+      "artifacts.taskrun.format": "in-toto",
+      "artifacts.taskrun.storage": "oci",
+      "artifacts.oci.storage": "oci",
+      "artifacts.oci.format": "simplesigning",
+      "transparency.enabled": "false"
+    }
+  }
+}

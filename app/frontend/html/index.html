@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nimba Shop</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><h1>Nimba Shop</h1><span id="env"></span></header>
+  <main>
+    <section><h2>Products</h2><ul id="products"></ul></section>
+    <section>
+      <h2>Cart</h2><ul id="cart"></ul>
+      <form id="checkout">
+        <label>Card number <input id="card" inputmode="numeric" autocomplete="off" value="4111111111111111"></label>
+        <label>Expiry <input id="expiry" value="12/29" size="5"></label>
+        <button type="submit">Pay</button>
+      </form>
+      <p class="hint">Test cards: 4111 1111 1111 1111 is accepted, 4000 0000 0000 0002 is declined.</p>
+      <p id="result"></p>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

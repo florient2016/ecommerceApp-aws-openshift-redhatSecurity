@@ -1,0 +1,112 @@
+# Two project tasks. git-clone and buildah come from OpenShift Pipelines
+# (cluster resolver, namespace openshift-pipelines).
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: acs-image-check
+spec:
+  description: >-
+    Asks ACS Central to scan the image that was just pushed, evaluates the
+    build-time policies (roxctl image check: a policy with "fail build"
+    enforcement fails this task) and saves the SBOM of the image.
+  params:
+    - name: IMAGE
+      description: Image reference with digest (repo@sha256:...).
+  workspaces:
+    - name: reports
+  steps:
+    - name: check
+      image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+      computeResources:
+        requests: { cpu: 50m, memory: 128Mi }
+        limits: { cpu: 500m, memory: 512Mi }
+      env:
+        - name: ROX_API_TOKEN
+          valueFrom:
+            secretKeyRef: { name: acs-api, key: ROX_API_TOKEN }
+        - name: ROX_ENDPOINT
+          valueFrom:
+            secretKeyRef: { name: acs-api, key: ROX_CENTRAL_ENDPOINT }
+        - name: IMAGE
+          value: $(params.IMAGE)
+      volumeMounts:
+        - name: acs-ca
+          mountPath: /acs-ca
+      script: |
+        #!/usr/bin/env bash
+        set -euo pipefail
+        # roxctl is downloaded from Central itself: always the same version as the server.
+        curl -sSf --cacert /acs-ca/ca.pem -H "Authorization: Bearer ${ROX_API_TOKEN}" \
+          "https://${ROX_ENDPOINT}/api/cli/download/roxctl-linux" -o /tmp/roxctl
+        chmod +x /tmp/roxctl
+        rox() { /tmp/roxctl --endpoint "${ROX_ENDPOINT}" --ca /acs-ca/ca.pem "$@"; }
+        name="$(basename "${IMAGE%@*}")"
+        echo "== vulnerabilities of ${IMAGE}"
+        rox image scan --image "${IMAGE}" --force --output table --severity CRITICAL,IMPORTANT || true
+        echo "== SBOM (SPDX) -> $(workspaces.reports.path)/sbom-${name}.spdx.json"
+        rox image sbom --image "${IMAGE}" > "$(workspaces.reports.path)/sbom-${name}.spdx.json" \
+          || echo "(SBOM needs ACS >= 4.7 with Scanner V4: skipped)"
+        echo "== build-time policies"
+        rox image check --image "${IMAGE}" --output table
+  volumes:
+    - name: acs-ca
+      configMap:
+        name: acs-ca
+---
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: update-gitops
+spec:
+  description: >-
+    Writes the digest of the new image into deploy/app/overlays/dev and pushes
+    the commit. Argo CD then deploys exactly that image in nimba-dev.
+  params:
+    - name: GIT_URL
+    - name: GIT_BRANCH
+      default: main
+    - name: SERVICE
+    - name: IMAGE_DIGEST
+    - name: ENVIRONMENT
+      default: dev
+  steps:
+    - name: commit
+      image: registry.access.redhat.com/ubi9/python-312:latest
+      computeResources:
+        requests: { cpu: 50m, memory: 128Mi }
+        limits: { cpu: 500m, memory: 256Mi }
+      env:
+        - name: GH_USER
+          valueFrom:
+            secretKeyRef: { name: github, key: username }
+        - name: GH_TOKEN
+          valueFrom:
+            secretKeyRef: { name: github, key: token }
+      script: |
+        #!/usr/bin/env bash
+        set -euo pipefail
+        cd /tmp
+        url="$(params.GIT_URL)"
+        git clone --depth 20 --branch "$(params.GIT_BRANCH)" \
+          "https://${GH_USER}:${GH_TOKEN}@${url#https://}" repo
+        cd repo
+        git config user.name "nimba-pipeline"
+        git config user.email "nimba-pipeline@users.noreply.github.com"
+        file="deploy/app/overlays/$(params.ENVIRONMENT)/kustomization.yaml"
+        python3 - "${file}" "$(params.SERVICE)" "$(params.IMAGE_DIGEST)" <<'PY'
+        import re, sys
+        path, service, digest = sys.argv[1:4]
+        text = open(path).read()
+        pattern = re.compile(r"(- name: %s\n\s+newName: [^\n]+\n\s+digest: )sha256:[0-9a-f]{64}" % re.escape(service))
+        new, n = pattern.subn(lambda m: m.group(1) + digest, text)
+        if n != 1:
+            sys.exit(f"image {service} not found in {path}")
+        open(path, "w").write(new)
+        PY
+        if git diff --quiet; then echo "digest already deployed, nothing to commit"; exit 0; fi
+        git commit -am "$(params.ENVIRONMENT): $(params.SERVICE) -> $(params.IMAGE_DIGEST)"
+        for attempt in 1 2 3; do
+          git push origin "HEAD:$(params.GIT_BRANCH)" && exit 0
+          git pull --rebase origin "$(params.GIT_BRANCH)"
+        done
+        exit 1

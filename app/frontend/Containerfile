@@ -1,0 +1,6 @@
+# UBI nginx listens on 8080 and runs as UID 1001.
+FROM registry.access.redhat.com/ubi9/nginx-124:latest
+COPY nginx-default.d/ /opt/app-root/etc/nginx.default.d/
+COPY html/ /opt/app-root/src/
+USER 1001
+CMD ["nginx", "-g", "daemon off;"]

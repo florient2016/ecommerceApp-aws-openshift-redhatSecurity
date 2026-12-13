@@ -1,0 +1,50 @@
+# ACS Central, sized for a 2 x m5.xlarge lab cluster.
+# Default requests of Central + its database + Scanner V4 are above 13 vCPU;
+# here they are about 1 vCPU and 5.5 GiB. Limits stay higher so that scans are
+# not throttled to death. Not a production sizing: see docs/article.md, section 7.
+apiVersion: platform.stackrox.io/v1alpha1
+kind: Central
+metadata:
+  name: stackrox-central-services
+  namespace: stackrox
+spec:
+  central:
+    exposure:
+      route:
+        enabled: true
+    telemetry:
+      enabled: false
+    resources:
+      requests: { cpu: 250m, memory: 1Gi }
+      limits: { cpu: "1", memory: 3Gi }
+    db:
+      resources:
+        requests: { cpu: 250m, memory: 1Gi }
+        limits: { cpu: "1", memory: 2Gi }
+      persistence:
+        persistentVolumeClaim:
+          claimName: central-db
+          size: 20Gi
+  # The legacy StackRox Scanner is replaced by Scanner V4 (one replica of each part).
+  scanner:
+    scannerComponent: Disabled
+  scannerV4:
+    scannerComponent: Enabled
+    indexer:
+      scaling: { autoScaling: Disabled, replicas: 1 }
+      resources:
+        requests: { cpu: 200m, memory: 1Gi }
+        limits: { cpu: "1", memory: 2Gi }
+    matcher:
+      scaling: { autoScaling: Disabled, replicas: 1 }
+      resources:
+        requests: { cpu: 200m, memory: 1536Mi }
+        limits: { cpu: "1", memory: 3Gi }
+    db:
+      resources:
+        requests: { cpu: 100m, memory: 1Gi }
+        limits: { cpu: "1", memory: 2Gi }
+      persistence:
+        persistentVolumeClaim:
+          claimName: scanner-v4-db
+          size: 10Gi
