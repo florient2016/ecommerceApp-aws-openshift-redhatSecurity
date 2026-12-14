@@ -9,7 +9,7 @@ metadata:
   name: eso-reader
   namespace: openshift-pipelines
   annotations:
-    eks.amazonaws.com/role-arn: "arn:aws:iam::000000000000:role/nimba-cicd-eso"
+    eks.amazonaws.com/role-arn: "arn:aws:iam::381492204241:role/nimba-cicd-eso"
 ---
 apiVersion: external-secrets.io/v1
 kind: SecretStore
@@ -38,7 +38,7 @@ spec:
     kind: SecretStore
   target:
     name: signing-secrets
-    creationPolicy: Owner
+    creationPolicy: Merge
   dataFrom:
     - extract:
         key: nimba/cicd/cosign

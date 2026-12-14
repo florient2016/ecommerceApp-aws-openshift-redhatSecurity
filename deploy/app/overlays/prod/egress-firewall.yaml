@@ -11,7 +11,7 @@ spec:
   egress:
     - type: Allow
       to:
-        cidrSelector: 10.0.0.0/16
+        cidrSelector: 10.42.0.0/16
     - type: Allow
       to:
         dnsName: sqs.us-east-1.amazonaws.com

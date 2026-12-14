@@ -13,7 +13,7 @@ configMapGenerator:
     literals:
       - ENVIRONMENT=dev
       - AWS_REGION=us-east-1
-      - QUEUE_URL=https://sqs.us-east-1.amazonaws.com/000000000000/nimba-dev-orders
+      - QUEUE_URL=https://sqs.us-east-1.amazonaws.com/381492204241/nimba-dev-orders
 
 # Puts the environment name into the Secrets Manager keys ("nimba/ENV/...") and
 # into the IAM role ARNs ("...:role/nimba-ENV-orders").
@@ -47,17 +47,17 @@ replacements:
 # Image digests: managed by the pipeline (dev) and by scripts/45-promote.sh.
 images:
   - name: frontend
-    newName: 000000000000.dkr.ecr.us-east-1.amazonaws.com/nimba/frontend
-    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    newName: 381492204241.dkr.ecr.us-east-1.amazonaws.com/nimba/frontend
+    digest: sha256:a232e9224db6b717044a5322c306b5456d1616e24d356fa0f63f4c8dfff68f12
   - name: catalog
-    newName: 000000000000.dkr.ecr.us-east-1.amazonaws.com/nimba/catalog
-    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    newName: 381492204241.dkr.ecr.us-east-1.amazonaws.com/nimba/catalog
+    digest: sha256:dbc150d37bae8e731550d33823e61525f38a1d16bedebde558bca0f10fdea8ba
   - name: cart
-    newName: 000000000000.dkr.ecr.us-east-1.amazonaws.com/nimba/cart
-    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    newName: 381492204241.dkr.ecr.us-east-1.amazonaws.com/nimba/cart
+    digest: sha256:b859a91156d97fc5703cd52517a4ea034290aaf78da9ef9d8a91ac25cf850db3
   - name: orders
-    newName: 000000000000.dkr.ecr.us-east-1.amazonaws.com/nimba/orders
-    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    newName: 381492204241.dkr.ecr.us-east-1.amazonaws.com/nimba/orders
+    digest: sha256:ff2acfd7f31b472270b0556d44c1cedc1ffcb6211662a6e76805b1d4979d23ba
   - name: payment
-    newName: 000000000000.dkr.ecr.us-east-1.amazonaws.com/nimba/payment
-    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    newName: 381492204241.dkr.ecr.us-east-1.amazonaws.com/nimba/payment
+    digest: sha256:57da1ad181345a07fee320cb7d640e212b643f1caa0e4e14ce2b26a7447a8e14

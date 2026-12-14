@@ -6,7 +6,7 @@
 #   orders -> catalog, cart ; payment -> orders (/internal)
 #   catalog, orders -> RDS ; cart -> Redis ; orders, payment -> AWS APIs (SQS, STS)
 #
-# 10.0.0.0/16 is the VPC CIDR of the cluster, replaced by scripts/40-cicd.sh.
+# 10.42.0.0/16 is the VPC CIDR of the cluster, replaced by scripts/40-cicd.sh.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -74,7 +74,7 @@ spec:
   egress:
     - to:
         - ipBlock:
-            cidr: 10.0.0.0/16
+            cidr: 10.42.0.0/16
       ports:
         - { protocol: TCP, port: 5432 }
 ---
@@ -97,7 +97,7 @@ spec:
   egress:
     - to:
         - ipBlock:
-            cidr: 10.0.0.0/16
+            cidr: 10.42.0.0/16
       ports:
         - { protocol: TCP, port: 6379 }
 ---
@@ -126,7 +126,7 @@ spec:
         - { protocol: TCP, port: 8080 }
     - to:
         - ipBlock:
-            cidr: 10.0.0.0/16
+            cidr: 10.42.0.0/16
       ports:
         - { protocol: TCP, port: 5432 }
     # AWS APIs (SQS, STS) are public HTTPS endpoints. In prod an EgressFirewall
